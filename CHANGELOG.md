@@ -1,5 +1,11 @@
 # Changelog — ForeverNotes
 
+## 1.0.1 (2026-12-21)
+
+- Improved: clicking a line of a note puts the cursor right there, both on the formatted text and while writing (before, writing always started at the end and only the arrow keys moved the cursor).
+- Fixed: deleting a group while keeping its entries no longer takes the entries of the other kind (notes or drawings) out of the group; the group stays while it still holds some.
+- Fixed: the "note is full" message no longer shows while a few bytes are still free.
+
 ## 1.0.0 (2026-11-14)
 
 First stable release, for the released WoW: Forever client (Interface 16001).

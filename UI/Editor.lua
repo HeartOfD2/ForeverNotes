@@ -397,7 +397,18 @@ end
 function Methods:PressEdit()
     local x, y = PointerIn(self.area.child)
     local ok, anchor = pcall(self.EditOffsetAt, self, x, y)
-    self.drag = { x = x, y = y, anchor = ok and anchor or nil }
+    -- the game may move the cursor on the press before this runs: a cursor change in this same frame counts as its own
+    self.drag = { x = x, y = y, anchor = ok and anchor or nil, cursorMoved = self.cursorAt == GetTime() or nil }
+end
+
+-- Writing mode: a click without a drag where the game did not move the cursor itself puts it at the clicked spot.
+function Methods:ReleaseEdit()
+    local d = self.drag
+    if not d or d.own or d.native or d.cursorMoved or not d.anchor or not self.editing then return end
+    local x, y = PointerIn(self.area.child)
+    if math.abs(x - d.x) > 3 or math.abs(y - d.y) > 3 then return end
+    d.cursorMoved = true
+    self.edit:SetCursorPosition(math.min(d.anchor, #self.edit:GetText()))
 end
 
 function Methods:TrackDrag()
@@ -431,15 +442,20 @@ function Methods:ReleaseView()
     local px, py = self.pressX, self.pressY
     self.pressX, self.pressY = nil, nil
     local x, y = PointerIn(self.view.child)
-    local from, to
+    local from, to, at
     if px and (math.abs(x - px) > 3 or math.abs(y - py) > 3) then
         local ok, a, b = pcall(function() return self:OffsetAt(px, py), self:OffsetAt(x, y) end)
         if ok and a and b and a ~= b then from, to = math.min(a, b), math.max(a, b) end
+    elseif px then
+        local ok, a = pcall(self.OffsetAt, self, x, y)
+        if ok and a then at = a end
     end
     self:SetEditing(true)
     if from and self.editing then
         self.edit:SetCursorPosition(to)
         self.edit:HighlightText(from, to)
+    elseif at and self.editing then
+        self.edit:SetCursorPosition(math.min(at, #self.edit:GetText()))
     end
 end
 
@@ -676,9 +692,13 @@ function Editor.Create(parent, opts)
         if button == "LeftButton" then ne:PressEdit() end
         edit:SetFocus()
         edit:SetCursorPosition(#edit:GetText())
+        if ne.drag then ne.drag.cursorMoved = nil end
     end)
     edit:HookScript("OnMouseDown", function(_, button)
         if button == "LeftButton" then ne:PressEdit() end
+    end)
+    edit:HookScript("OnMouseUp", function(_, button)
+        if button == "LeftButton" then ne:ReleaseEdit() end
     end)
     ne:SetScript("OnUpdate", function(self) if self.drag then self:TrackDrag() end end)
 
@@ -709,11 +729,14 @@ function Editor.Create(parent, opts)
         Changed(ne)
     end)
     -- A key typed into a full box may change nothing (no OnTextChanged); tell the writer why.
-    edit:HookScript("OnChar", function(self)
-        if #self:GetText() >= FULL_AT then ne:CheckFull(true) end
+    edit:HookScript("OnChar", function(self, char)
+        -- full once the next such character no longer fits (not while a few bytes are still free)
+        if #self:GetText() + #(char or "") > MAX_TEXT then ne:CheckFull(true) end
     end)
     edit:SetScript("OnCursorChanged", function(_, _, y, _, h)
         ne.cursorY, ne.cursorH = y, h
+        ne.cursorAt = GetTime()
+        if ne.drag then ne.drag.cursorMoved = true end
         ne:ShowCursor()
     end)
     edit:SetScript("OnEditFocusLost", function() ne:SetEditing(false) end)

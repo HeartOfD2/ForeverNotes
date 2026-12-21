@@ -530,7 +530,7 @@ local function BuildGroupPanel(v, panel)
     function v:DeleteGroup(withEntries)
         local sel = self.sel
         if not (sel and sel.kind == "header" and sel.id ~= NONE) then return end
-        Store.DeleteGroup(sel.id, withEntries, withEntries and self.kind or nil)
+        Store.DeleteGroup(sel.id, withEntries, self.kind)
     end
     local keep = Kit.ConfirmButton(panel, 210, drawing and L["Delete group, keep drawings"] or L["Delete group, keep notes"],
         function() v:DeleteGroup(false) end, 26)
@@ -567,12 +567,14 @@ local function BuildGroupPanel(v, panel)
         local otherCount = virtual and 0 or #Store.ListNotes({ kind = otherKind, group = h.id })
         others:SetShown(otherCount > 0)
         if otherCount > 0 then
-            local text = drawing and L["This group also holds %s. Deleting the drawings here keeps them and the group."]
-                or L["This group also holds %s. Deleting the notes here keeps them and the group."]
+            local text = drawing and L["This group also holds %s. Deleting or ungrouping the drawings here keeps them and the group."]
+                or L["This group also holds %s. Deleting or ungrouping the notes here keeps them and the group."]
             others:SetText(text:format(CountText(otherCount, otherKind)))
             wipeAll:SetBaseText(drawing and L["Delete drawings, keep group"] or L["Delete notes, keep group"])
+            keep:SetBaseText(drawing and L["Ungroup drawings, keep group"] or L["Ungroup notes, keep group"])
         else
             wipeAll:SetBaseText(drawing and L["Delete group and drawings"] or L["Delete group and notes"])
+            keep:SetBaseText(drawing and L["Delete group, keep drawings"] or L["Delete group, keep notes"])
         end
         if not virtual then
             if not name.edit:HasFocus() then name:SetText(h.label) end

@@ -72,10 +72,12 @@ ns.locales.deDE = {
     ["Delete group and drawings"] = "Gruppe samt Zeichnungen löschen",
     ["Delete notes, keep group"] = "Notizen löschen, Gruppe behalten",
     ["Delete drawings, keep group"] = "Zeichnungen löschen, Gruppe behalten",
-    ["This group also holds %s. Deleting the notes here keeps them and the group."] =
-        "Diese Gruppe enthält auch %s. Sie bleiben beim Löschen der Notizen hier erhalten, die Gruppe ebenso.",
-    ["This group also holds %s. Deleting the drawings here keeps them and the group."] =
-        "Diese Gruppe enthält auch %s. Sie bleiben beim Löschen der Zeichnungen hier erhalten, die Gruppe ebenso.",
+    ["Ungroup notes, keep group"] = "Notizen aus der Gruppe nehmen",
+    ["Ungroup drawings, keep group"] = "Zeichnungen aus der Gruppe nehmen",
+    ["This group also holds %s. Deleting or ungrouping the notes here keeps them and the group."] =
+        "Diese Gruppe enthält auch %s. Sie bleiben erhalten, wenn du die Notizen hier löschst oder aus der Gruppe nimmst, die Gruppe ebenso.",
+    ["This group also holds %s. Deleting or ungrouping the drawings here keeps them and the group."] =
+        "Diese Gruppe enthält auch %s. Sie bleiben erhalten, wenn du die Zeichnungen hier löschst oder aus der Gruppe nimmst, die Gruppe ebenso.",
     ["This note is full (%d bytes). Text beyond that is not added."] =
         "Diese Notiz ist voll (%d Bytes). Weiterer Text wird nicht übernommen.",
     ["Full"] = "Voll",

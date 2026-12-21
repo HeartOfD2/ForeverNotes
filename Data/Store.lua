@@ -163,18 +163,18 @@ function Store.MoveGroup(id, direction)
 end
 
 -- Notes of the deleted group become ungrouped unless deleteNotes is true. Groups hold text notes and drawings: with
--- a kind ("text" | "drawing") only entries of that kind are deleted, and a group that still holds entries of the other
--- kind stays. Returns true plus whether the group itself is gone.
+-- a kind ("text" | "drawing") only entries of that kind are deleted or ungrouped, and a group that still holds entries
+-- of the other kind stays. Returns true plus whether the group itself is gone.
 function Store.DeleteGroup(id, deleteNotes, kind)
     local db = DB()
     if not db.groups[id] then return false end
     local doomed, others = {}, 0
     for nid, note in pairs(db.notes) do
         if note.group == id then
-            if not deleteNotes then
-                note.group = nil
-            elseif kind and note.kind ~= kind then
+            if kind and note.kind ~= kind then
                 others = others + 1
+            elseif not deleteNotes then
+                note.group = nil
             else
                 doomed[#doomed + 1] = nid
             end
