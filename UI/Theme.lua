@@ -413,9 +413,34 @@ function Theme.FontPath()
     return path or STANDARD_TEXT_FONT, flag or ""
 end
 
-function Theme.SetFont(fontObject, size)
+-- The client draws every outline in black: around dark text (on a light accent, on a light theme) it fills the letters and
+-- turns them into a smear. So dark text, i.e. text that stands out more from white than from black, goes without it.
+local outlined = setmetatable({}, { __mode = "k" }) -- text set in a font with an outline -> { path, size, flag, drawn }
+
+local function FitOutline(text, r, g, b)
+    local font = outlined[text]
+    if not font then return end
+    local color = { r or 1, g or 1, b or 1 }
+    local flag = Ratio(color, { 1, 1, 1 }) > Ratio(color, { 0, 0, 0 }) and "" or font.flag
+    if flag == font.drawn then return end
+    font.drawn = flag
+    if text:SetFont(font.path, font.size, flag) == false then text:SetFont(STANDARD_TEXT_FONT, font.size, flag) end
+end
+
+-- After a colour that did not come through Theme.Paint.
+function Theme.FitOutline(text)
+    if outlined[text] then FitOutline(text, text:GetTextColor()) end
+end
+
+-- The addon font, with its outline only on light text; file = a fixed font file instead (never outlined), when it loads.
+function Theme.SetFont(fontObject, size, file)
+    outlined[fontObject] = nil
+    if file and fontObject:SetFont(file, size, "") ~= false then return end
     local path, flag = Theme.FontPath()
-    if fontObject:SetFont(path, size, flag) == false then
+    if flag ~= "" then
+        outlined[fontObject] = { path = path, size = size, flag = flag }
+        Theme.FitOutline(fontObject)
+    elseif fontObject:SetFont(path, size, flag) == false then
         fontObject:SetFont(STANDARD_TEXT_FONT, size, flag)
     end
 end
@@ -431,6 +456,7 @@ function Theme.Paint(region, color, alpha)
     local kind = region:GetObjectType()
     if kind == "FontString" or kind == "EditBox" then
         region:SetTextColor(color[1], color[2], color[3], a)
+        FitOutline(region, color[1], color[2], color[3])
     else
         region:SetColorTexture(color[1], color[2], color[3], a)
     end

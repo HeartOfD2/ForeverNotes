@@ -1,5 +1,9 @@
 # Changelog — ForeverNotes
 
+## 1.0.2 (2027-01-01)
+
+- Fixed: with an outlined font from EllesmereUI, dark text (on a light accent colour or a light theme) was smeared by the black outline; dark text now goes without it.
+
 ## 1.0.1 (2026-12-21)
 
 - Improved: clicking a line of a note puts the cursor right there, both on the formatted text and while writing (before, writing always started at the end and only the arrow keys moved the cursor).

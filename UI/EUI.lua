@@ -70,6 +70,55 @@ function Env.Poll()
     liveAccent = nil
 end
 
+-- Centre of a frame as an offset from the screen's centre, in UIParent units (the form EllesmereUI stores).
+local function CentreOf(frame)
+    local l, r, t, b = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
+    if not (l and r and t and b and ns.CanAccess(l) and ns.CanAccess(r) and ns.CanAccess(t) and ns.CanAccess(b)) then return nil end
+    local ratio = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    return (l + r) / 2 * ratio - UIParent:GetWidth() / 2, (t + b) / 2 * ratio - UIParent:GetHeight() / 2
+end
+
+-- Unlock Mode (EllesmereUI.lua, MakeUnlockElement). ownsPosition and noInitHook: EllesmereUI moves the frame only while the
+-- user drags it and never places it by itself; loadPos answers where the frame is right now. Every closed door (no anchors,
+-- no size links, no spec layouts) keeps EllesmereUI from becoming a second owner of a frame of another addon.
+function Env.AddMovers(group, movers, session)
+    local E = EUI()
+    if not (E and type(E.RegisterUnlockElements) == "function" and type(E.MakeUnlockElement) == "function") then return false end
+    local elements = {}
+    for i, mover in ipairs(movers) do
+        local ok, element = pcall(E.MakeUnlockElement, {
+            key = mover.key, label = mover.label, group = group, order = 950 + i,
+            getFrame = function() return mover.frame() end,
+            getSize = function()
+                local frame = mover.frame()
+                local w, h = frame and frame:GetWidth() or 0, frame and frame:GetHeight() or 0
+                return math.max(w, 100), math.max(h, 30)
+            end,
+            isHidden = function() return mover.frame() == nil or mover.hidden() end,
+            savePos = function(_, point, _, x, y)
+                if point == "CENTER" and type(x) == "number" and type(y) == "number" then mover.place(x, y) end
+            end,
+            loadPos = function()
+                local frame = mover.frame()
+                if not frame then return nil end
+                local x, y = CentreOf(frame)
+                return x and { point = "CENTER", relPoint = "CENTER", x = x, y = y } or nil
+            end,
+            clearPos = function() end,
+            ownsPosition = true, noInitHook = true, noResize = true, noSpecLayout = true,
+            noAnchorTarget = true, noAnchorTo = true, noSizeMatchTarget = true,
+        })
+        if ok and type(element) == "table" then elements[#elements + 1] = element end
+    end
+    if not pcall(E.RegisterUnlockElements, E, elements) then return false end
+    if session and type(E.RegisterUnlockModeListener) == "function" then
+        pcall(E.RegisterUnlockModeListener, E, ns.name .. group, function(active, action)
+            session(active == true, action == "save")
+        end)
+    end
+    return true
+end
+
 ns.OnReady(function()
     local E = EUI()
     if not E then return end

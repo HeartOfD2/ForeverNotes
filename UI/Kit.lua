@@ -31,7 +31,7 @@ function Kit.Text(parent, size, colorKey, layer)
     fs:SetJustifyH("LEFT")
     Bind(fs, function(self, T)
         -- fnFont: a fixed font file for this string (font previews), else the addon font
-        if not (self.fnFont and self:SetFont(self.fnFont, self.fnSize, "") ~= false) then Theme.SetFont(self, self.fnSize) end
+        Theme.SetFont(self, self.fnSize, self.fnFont)
         if self.fnColor then Paint(self, Kit.TextToken(T, self.fnColor)) end
     end)
     return fs
@@ -869,21 +869,27 @@ end
 ---------------------------------------------------------------------------
 
 local menu, blocker
+local ROW_H = 20
+local HEADING_H, HEADING_GAP = 23, 8 -- in a menu with sections: a heading, and the space above it
 
-local function MenuRow(index)
+local function MenuRow()
     local row = CreateFrame("Button", nil, menu)
-    row:SetHeight(20)
-    row:SetPoint("TOPLEFT", 4, -4 - (index - 1) * 20)
-    row:SetPoint("RIGHT", -4, 0)
     Hover(row)
     row.check = Kit.Glyph(row, "check", 12, "accent")
     row.check:SetPoint("LEFT", 4, 0)
     row.swatch = row:CreateTexture(nil, "ARTWORK")
     row.swatch:SetSize(10, 10)
     row.swatch:SetPoint("LEFT", 5, 0)
+    row.bullet = Kit.Text(row, 12, "textDim")
+    row.bullet:SetPoint("CENTER", row, "LEFT", 10, 0)
+    row.bullet:SetText("\226\128\162")
+    row.line = row:CreateTexture(nil, "ARTWORK")
+    row.line:SetHeight(1)
+    row.line:SetPoint("BOTTOMLEFT", 6, 2)
+    row.line:SetPoint("BOTTOMRIGHT", -6, 2)
+    Theme.Crisp(row.line)
+    Bind(row.line, function(self, T) Paint(self, T.accent, 0.6) end)
     row.text = Kit.Text(row, 12, "text")
-    row.text:SetPoint("LEFT", 22, 0)
-    row.text:SetPoint("RIGHT", -6, 0)
     row.text:SetWordWrap(false)
     row:SetScript("OnClick", function(self)
         local item = self.item
@@ -946,27 +952,42 @@ local function EnsureMenu()
 end
 
 -- items = { { text, func(item), checked, disabled, color = { r, g, b }, title = true }, ... }
+-- items.sections = true: titles are headings in the accent colour with a line under them, the other rows get a dot.
 function Kit.OpenMenu(anchor, items)
     EnsureMenu()
     menu.fnCtx = Theme.CtxOf(anchor)
     Refresh(menu)
-    local width = anchor:GetWidth()
+    local width, top = anchor:GetWidth(), 4
     for i, item in ipairs(items) do
-        local row = menu.rows[i] or MenuRow(i)
+        local row = menu.rows[i] or MenuRow()
         menu.rows[i] = row
         row.item = item
+        local heading = items.sections and item.title or false
+        local height = heading and HEADING_H or ROW_H
+        if heading and i > 1 then top = top + HEADING_GAP end
+        row:SetHeight(height)
+        row:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -top)
+        row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
+        top = top + height
+        row.line:SetShown(heading)
+        row.bullet:SetShown(items.sections and not (heading or item.checked or item.disabled or item.color) or false)
+        row.text:SetPoint("LEFT", heading and 6 or 22, heading and 2 or 0)
+        row.text:SetPoint("RIGHT", -6, heading and 2 or 0)
+        row.text.fnSize = heading and 13 or 12
+        Refresh(row.line)
+        Refresh(row.bullet)
         -- font menus show each name in its own font; other menus use the addon font
         Kit.ShowInFont(row.text, item.font, item.text)
         row.check:SetShown(item.checked and not item.color and true or false)
         row.swatch:SetShown(item.color ~= nil)
         if item.color then row.swatch:SetColorTexture(item.color[1], item.color[2], item.color[3], 1) end
         row:SetEnabled(not (item.disabled or item.title))
-        Kit.SetTextColor(row.text, item.title and "header" or (item.disabled and "textDim" or "text"))
+        Kit.SetTextColor(row.text, heading and "accent" or item.title and "header" or (item.disabled and "textDim" or "text"))
         row:Show()
         width = math.max(width, row.text:GetStringWidth() + 40)
     end
     for i = #items + 1, #menu.rows do menu.rows[i]:Hide() end
-    menu:SetSize(math.min(width, 320), #items * 20 + 8)
+    menu:SetSize(math.min(width, 320), top + 4)
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
     blocker:Show()

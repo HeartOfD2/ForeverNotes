@@ -38,6 +38,16 @@ end
 function Env.Poll()
 end
 
+-- Lets the user place frames with the host's own positioning mode (EllesmereUI's Unlock Mode). True when it is there.
+--   group    heading of the entries; also names the listener
+--   movers   list of { key, label, frame() -> frame or nil, hidden() -> bool, place(x, y) }; place gets the centre of the
+--            frame as an offset from the screen's centre in UIParent units, when the user saved or took back a move
+--   session  session(active, saved): the mode opened (true) or closed (false, plus whether the moves were saved)
+-- Whoever owns the frames keeps their places; the host stores nothing.
+function Env.AddMovers(group, movers, session) -- luacheck: ignore
+    return false
+end
+
 -- fn() runs after the host changed accent, font or panel colour.
 function Env.OnChange(fn)
     listeners[#listeners + 1] = fn
